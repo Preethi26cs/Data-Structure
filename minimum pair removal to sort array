@@ -1,40 +1,90 @@
 
 class Solution {
 public:
+    struct Node {
+        int val;
+        Node* prev;
+        Node* next;
+
+        Node(int v) {
+            val = v;
+            prev = next = nullptr;
+        }
+    };
+
     int minimumPairRemoval(vector<int>& nums) {
+        int n = nums.size();
+
+        if (n <= 1) return 0;
+
+        // Build doubly linked list
+        Node* head = new Node(nums[0]);
+        Node* curr = head;
+
+        for (int i = 1; i < n; i++) {
+            Node* node = new Node(nums[i]);
+
+            curr->next = node;
+            node->prev = curr;
+
+            curr = node;
+        }
+
         int operations = 0;
 
         while (true) {
-            // Check whether the array is non-decreasing
+            // Check if list is non-decreasing
             bool sorted = true;
 
-            for (int i = 1; i < nums.size(); i++) {
-                if (nums[i] < nums[i - 1]) {
+            curr = head;
+
+            while (curr && curr->next) {
+                if (curr->val > curr->next->val) {
                     sorted = false;
                     break;
                 }
+                curr = curr->next;
             }
 
-            if (sorted) return operations;
+            if (sorted) break;
 
-            // Find the adjacent pair with minimum sum
+            // Find minimum adjacent sum
             int minSum = INT_MAX;
-            int index = 0;
+            Node* target = nullptr;
 
-            for (int i = 0; i < nums.size() - 1; i++) {
-                int sum = nums[i] + nums[i + 1];
+            curr = head;
+
+            while (curr && curr->next) {
+                int sum = curr->val + curr->next->val;
 
                 if (sum < minSum) {
                     minSum = sum;
-                    index = i;
+                    target = curr;
                 }
+
+                curr = curr->next;
             }
 
-            // Merge the selected pair
-            nums[index] = minSum;
-            nums.erase(nums.begin() + index + 1);
+            // Merge target and target->next
+            Node* del = target->next;
+
+            target->val += del->val;
+            target->next = del->next;
+
+            if (del->next) {
+                del->next->prev = target;
+            }
+
+            delete del;
 
             operations++;
+        }
+
+        // Free remaining nodes
+        while (head) {
+            Node* temp = head;
+            head = head->next;
+            delete temp;
         }
 
         return operations;
